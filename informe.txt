@@ -72,6 +72,10 @@ Archivos del proyecto:
   README.md
       Instrucciones cortas para ejecutar y publicar el proyecto.
 
+  .github/workflows/pages.yml
+      Flujo de GitHub Actions que publica el sitio en GitHub Pages
+      cada vez que se sube un cambio a la rama main.
+
 Herramientas usadas y por qué:
 
   GNU Prolog 1.5.0
@@ -539,6 +543,13 @@ reporta la primera causa que se encuentra.
 ------------------------------------------------------------
 
 8.1. Publicación
+
+Este repositorio tiene GitHub Pages configurado con GitHub Actions.
+El archivo .github/workflows/pages.yml se ejecuta al subir cambios a
+main, prepara el contenido del repositorio y lo publica. No hay que
+compilar nada: el sitio es estático.
+
+Si se prefiere el método por rama, también se puede hacer así:
 
   1. Subir el proyecto al repositorio de GitHub.
   2. Entrar a Settings, luego a Pages.

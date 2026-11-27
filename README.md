@@ -23,5 +23,5 @@ Probar la página en local (no abrir index.html con doble clic):
   Abrir http://localhost:8000
 
 Publicar en GitHub Pages:
-  Settings > Pages > Deploy from a branch > main > /(root)
-  Queda en https://usuario.github.io/nombre-repo/
+  El workflow .github/workflows/pages.yml publica el sitio al subir a main.
+  También sirve Settings > Pages > Deploy from a branch > main > /(root).
