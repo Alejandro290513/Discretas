@@ -1,0 +1,731 @@
+============================================================
+SISTEMA EXPERTO DE RESERVAS DE HOTEL EN PROLOG
+INFORME DEL TRABAJO
+============================================================
+
+
+1. DATOS DEL TRABAJO
+------------------------------------------------------------
+
+Curso: Matemáticas Discretas I
+Universidad: Universidad del Valle
+Tema: Sistema experto de reservas de hotel
+Caso: validar reservas de habitaciones según disponibilidad,
+capacidad, número de noches y presupuesto.
+Lenguaje: Prolog (paradigma declarativo)
+Fecha de entrega: 2 de diciembre de 2026
+
+
+2. DESCRIPCIÓN DEL PROBLEMA
+------------------------------------------------------------
+
+Un hotel necesita saber si una habitación está disponible y si una
+reserva se puede aceptar. Para ello se tienen en cuenta cuatro datos:
+la habitación, la cantidad de personas, la cantidad de noches y el
+presupuesto del cliente.
+
+El programa guarda la información de las habitaciones como hechos y
+define reglas para responder preguntas. Con esas reglas puede listar
+las habitaciones libres, calcular el costo de una estadía, aceptar o
+rechazar una reserva y explicar el motivo del rechazo.
+
+El mismo programa se ejecuta de dos formas:
+
+  - En consola, con GNU Prolog o SWI-Prolog.
+  - En el navegador, con la página web y la librería Tau Prolog.
+
+La página web no tiene un servidor de Prolog. Por eso descarga el
+archivo prolog/hotel.pl y ejecuta en el navegador solamente la parte
+de hechos y reglas. La parte de pruebas se separa con una línea
+marcadora para no tener dos versiones distintas del programa.
+
+
+3. ESTRUCTURA DEL PROYECTO Y HERRAMIENTAS
+------------------------------------------------------------
+
+Archivos del proyecto:
+
+  prolog/hotel.pl
+      Programa oficial. Contiene hechos, reglas, el bloque de pruebas
+      y la directiva initialization(main). Es el archivo que se
+      entrega y el que se pega en un compilador en línea de GNU Prolog.
+
+  index.html
+      Página única del proyecto. Muestra la tabla de habitaciones,
+      el formulario de reserva y el código Prolog.
+
+  css/estilo.css
+      Hoja de estilos escrita a mano. Fondo blanco, texto oscuro y un
+      solo color de acento (azul oscuro).
+
+  js/app.js
+      Código JavaScript que carga hotel.pl, consulta Tau Prolog y
+      actualiza la tabla y el resultado del formulario.
+
+  js/tau-prolog.min.js
+      Librería Tau Prolog versión 0.3.4, guardada en el proyecto para
+      que la página no dependa de internet.
+
+  informe.txt
+      Este informe.
+
+  README.md
+      Instrucciones cortas para ejecutar y publicar el proyecto.
+
+Herramientas usadas y por qué:
+
+  GNU Prolog 1.5.0
+      Es el compilador exigido para el programa oficial. Se usó gplc
+      para compilar y gprolog para cargar el archivo. GNU Prolog es
+      cercano al estándar ISO y permite generar un ejecutable.
+
+  SWI-Prolog 11.0.1
+      Se usó para cargar el archivo y probar consultas interactivas.
+      No es el entregable, pero sirve para comprobar que las reglas
+      también funcionan en otra implementación.
+
+  Tau Prolog 0.3.4
+      Es un intérprete de Prolog escrito en JavaScript. Permite que
+      la página de GitHub Pages ejecute el mismo programa sin un
+      servidor.
+
+  HTML, CSS y JavaScript
+      Se escribieron a mano, sin frameworks ni herramientas de
+      construcción. La página es estática y se puede publicar en
+      GitHub Pages.
+
+  Git y GitHub Pages
+      Git guarda el historial local. GitHub Pages publica la carpeta
+      del repositorio como sitio web estático.
+
+  Node.js
+      Se usó solamente para pruebas locales: ejecutar Tau Prolog en
+      consola y levantar un servidor HTTP sencillo. No hace parte del
+      programa que se entrega.
+
+
+4. CÓDIGO COMPLETO DE hotel.pl
+------------------------------------------------------------
+
+% Sistema experto de reservas de hotel
+% Matemáticas Discretas I - Universidad del Valle
+%
+% Si se abre en SWI-Prolog para hacer consultas interactivas,
+% comentar la línea ":- initialization(main)." que sigue.
+
+:- initialization(main).
+
+% --- Hechos ---
+
+% habitacion(Numero, Tipo, Capacidad, PrecioNoche)
+habitacion(1, sencilla, 2, 80000).
+habitacion(2, doble, 4, 140000).
+habitacion(3, suite, 2, 250000).
+habitacion(4, doble, 3, 120000).
+habitacion(5, suite, 4, 300000).
+habitacion(6, sencilla, 1, 60000).
+
+% Habitaciones ocupadas o en mantenimiento
+no_disponible(2).
+no_disponible(5).
+
+% --- Reglas ---
+
+% Una habitación está disponible si existe y no está en la lista anterior
+disponible(Num) :-
+    habitacion(Num, _, _, _),
+    \+ no_disponible(Num).
+
+% Verifica que la habitación exista, esté libre y tenga cupo suficiente
+puede_alojar(Num, Personas) :-
+    disponible(Num),
+    habitacion(Num, _, Capacidad, _),
+    Personas > 0,
+    Personas =< Capacidad.
+
+% Costo total: suma el precio de la noche Noches veces.
+% Caso base: cero noches cuestan cero.
+costo_estadia(Num, 0, 0) :-
+    habitacion(Num, _, _, _).
+
+% Caso recursivo: una noche más el costo de las noches restantes
+costo_estadia(Num, Noches, Total) :-
+    Noches > 0,
+    habitacion(Num, _, _, Precio),
+    Restantes is Noches - 1,
+    costo_estadia(Num, Restantes, Subtotal),
+    Total is Precio + Subtotal.
+
+% Reserva válida: hay cupo, hay noches y el total cabe en el presupuesto
+reserva_valida(Num, Personas, Noches, Presupuesto, Total) :-
+    puede_alojar(Num, Personas),
+    Noches > 0,
+    costo_estadia(Num, Noches, Total),
+    Total =< Presupuesto.
+
+% Explica por qué no se puede hacer una reserva.
+% El orden de las cláusulas importa: se reporta la primera causa que falla.
+razon_rechazo(Num, _, _, _, 'la habitacion no existe') :-
+    \+ habitacion(Num, _, _, _),
+    !.
+
+razon_rechazo(Num, _, _, _, 'la habitacion no esta disponible') :-
+    no_disponible(Num),
+    !.
+
+razon_rechazo(Num, Personas, _, _, 'el numero de personas debe ser mayor que cero') :-
+    habitacion(Num, _, _, _),
+    Personas =< 0,
+    !.
+
+razon_rechazo(Num, Personas, _, _, 'la habitacion no tiene capacidad para tantas personas') :-
+    habitacion(Num, _, Capacidad, _),
+    Personas > Capacidad,
+    !.
+
+razon_rechazo(_, _, Noches, _, 'el numero de noches debe ser mayor que cero') :-
+    Noches =< 0,
+    !.
+
+razon_rechazo(Num, _, Noches, Presupuesto, 'el presupuesto es insuficiente') :-
+    costo_estadia(Num, Noches, Total),
+    Total > Presupuesto.
+
+% Conjuntos de habitaciones construidos con findall
+habitaciones_disponibles(Lista) :-
+    findall(Num, disponible(Num), Lista).
+
+habitaciones_para(Personas, Lista) :-
+    findall(Num, (disponible(Num), puede_alojar(Num, Personas)), Lista).
+
+% ===== PRUEBAS (solo GNU Prolog) =====
+
+% Lista las habitaciones disponibles y usa fail para forzar el backtracking
+listar_disponibles :-
+    habitacion(Num, Tipo, Capacidad, Precio),
+    disponible(Num),
+    write('Habitacion '), write(Num), write(': '),
+    write(Tipo), write(', capacidad '), write(Capacidad),
+    write(', $'), write(Precio), write(' por noche'), nl,
+    fail.
+listar_disponibles.
+
+probar_reserva(Num, Personas, Noches, Presupuesto) :-
+    (   reserva_valida(Num, Personas, Noches, Presupuesto, Total)
+    ->  write('Habitacion '), write(Num), write(', '), write(Personas),
+        write(' personas, '), write(Noches), write(' noches: total $'),
+        write(Total), write('. Reserva VALIDA.'), nl
+    ;   write('Habitacion '), write(Num), write(': reserva RECHAZADA'), nl
+    ).
+
+probar_rechazo(Num, Personas, Noches, Presupuesto) :-
+    razon_rechazo(Num, Personas, Noches, Presupuesto, Motivo),
+    write('Habitacion '), write(Num), write(': '), write(Motivo), nl.
+
+main :-
+    write('===== SISTEMA EXPERTO DE RESERVAS DE HOTEL ====='), nl,
+    nl,
+    write('--- (a) Habitaciones disponibles ---'), nl,
+    listar_disponibles,
+    nl,
+    write('--- (b) Reserva exitosa ---'), nl,
+    probar_reserva(1, 2, 3, 300000),
+    nl,
+    write('--- (c) Reservas rechazadas ---'), nl,
+    probar_rechazo(2, 2, 2, 300000),
+    probar_rechazo(1, 3, 2, 300000),
+    probar_rechazo(3, 1, 4, 500000),
+    nl,
+    write('--- Conjuntos con findall ---'), nl,
+    habitaciones_disponibles(Disponibles),
+    write('Habitaciones disponibles: '), write(Disponibles), nl,
+    habitaciones_para(2, ParaDos),
+    write('Habitaciones disponibles para 2 personas: '), write(ParaDos), nl,
+    nl,
+    write('Fin de las pruebas.'), nl,
+    halt.
+
+
+5. SALIDA EXACTA DE CONSOLA
+------------------------------------------------------------
+
+5.1. Compilación y ejecución con GNU Prolog 1.5.0
+
+En Windows, con GNU Prolog instalado y MinGW-w64 en el PATH, el
+comando usado fue:
+
+  gplc prolog/hotel.pl -o hotel_test.exe
+  ./hotel_test.exe
+
+La compilación terminó sin mensajes de error y el ejecutable terminó
+con código de salida 0. Esta fue la salida:
+
+===== SISTEMA EXPERTO DE RESERVAS DE HOTEL =====
+
+--- (a) Habitaciones disponibles ---
+Habitacion 1: sencilla, capacidad 2, $80000 por noche
+Habitacion 3: suite, capacidad 2, $250000 por noche
+Habitacion 4: doble, capacidad 3, $120000 por noche
+Habitacion 6: sencilla, capacidad 1, $60000 por noche
+
+--- (b) Reserva exitosa ---
+Habitacion 1, 2 personas, 3 noches: total $240000. Reserva VALIDA.
+
+--- (c) Reservas rechazadas ---
+Habitacion 2: la habitacion no esta disponible
+Habitacion 1: la habitacion no tiene capacidad para tantas personas
+Habitacion 3: el presupuesto es insuficiente
+
+--- Conjuntos con findall ---
+Habitaciones disponibles: [1,3,4,6]
+Habitaciones disponibles para 2 personas: [1,3,4]
+
+Fin de las pruebas.
+
+La misma salida se obtuvo al cargar el archivo con:
+
+  gprolog --consult-file prolog/hotel.pl --query-goal halt
+
+y al ejecutar con SWI-Prolog 11.0.1:
+
+  swipl -q -g halt prolog/hotel.pl
+
+5.2. Consultas de prueba en SWI-Prolog 11.0.1
+
+Para hacer consultas interactivas se comentó la línea de
+initialization(main). Estas fueron las respuestas reales:
+
+disponible(3): true
+disponible(2): false
+puede_alojar(2,5): false
+puede_alojar(4,3): true
+costo_estadia(1,3,T): T = 240000
+reserva_valida(1,2,3,300000,T): T = 240000
+reserva_valida(3,1,4,500000): false
+razon_rechazo(9,1,1,100000,M): M = la habitacion no existe
+habitaciones_disponibles(L): L = [1,3,4,6]
+habitaciones_para(2,L): L = [1,3,4]
+
+
+6. EXPLICACIÓN PASO A PASO PARA QUIEN NUNCA HA PROGRAMADO EN PROLOG
+------------------------------------------------------------
+
+6.1. Un programa Prolog se escribe con hechos y reglas
+
+Un hecho afirma algo que es verdadero. Por ejemplo:
+
+  habitacion(1, sencilla, 2, 80000).
+
+Se lee así: la habitación 1 es de tipo sencilla, tiene capacidad para
+2 personas y cuesta 80000 por noche. El nombre habitacion es el
+predicado y los cuatro valores son sus argumentos.
+
+Una regla afirma algo que es verdadero si se cumplen otras cosas. Por
+ejemplo:
+
+  disponible(Num) :-
+      habitacion(Num, _, _, _),
+      \+ no_disponible(Num).
+
+El símbolo :- se lee "si". La regla dice: Num está disponible si Num
+es una habitación y no está en la lista de no disponibles.
+
+6.2. Variables y constantes
+
+Las palabras que empiezan con mayúscula son variables: Num, Personas,
+Noches, Total. Una variable puede tomar cualquier valor y, dentro de
+una misma regla, conserva el valor que tomó.
+
+Las palabras que empiezan con minúscula son constantes o átomos:
+sencilla, doble, suite, disponible. También son constantes los
+números: 1, 2, 80000.
+
+El guion bajo _ es una variable anónima. Se usa cuando el valor no
+importa. En habitacion(Num, _, _, _) solamente interesa el número de
+la habitación.
+
+6.3. La coma significa Y
+
+En el cuerpo de una regla, la coma separa objetivos y funciona como
+una conjunción lógica. Para que la regla sea verdadera, todos los
+objetivos deben cumplirse.
+
+  puede_alojar(Num, Personas) :-
+      disponible(Num),              % Y la habitación está disponible
+      habitacion(Num, _, Capacidad, _),  % Y tiene una capacidad
+      Personas > 0,                 % Y hay al menos una persona
+      Personas =< Capacidad.        % Y caben todas
+
+El operador =< significa "menor o igual que". En Prolog no se escribe
+<= porque esos dos caracteres forman otro operador.
+
+6.4. La negación se escribe con \+
+
+El símbolo \+ significa NO. La regla disponible usa \+ no_disponible(Num)
+para decir que la habitación no aparece como ocupada ni en
+mantenimiento.
+
+Prolog usa la suposición de mundo cerrado: todo lo que no está en la
+base de conocimientos se considera falso. Si una habitación no está
+en no_disponible, entonces \+ no_disponible(Num) se cumple.
+
+6.5. El backtracking
+
+Cuando Prolog encuentra una pregunta, busca la primera respuesta. Si
+el usuario pide otra respuesta, Prolog deshace la última decisión y
+prueba otra alternativa. Eso es el backtracking.
+
+En el bloque de pruebas se usa así:
+
+  listar_disponibles :-
+      habitacion(Num, Tipo, Capacidad, Precio),
+      disponible(Num),
+      write(...), nl,
+      fail.
+  listar_disponibles.
+
+La primera cláusula imprime una habitación y luego ejecuta fail, que
+obliga a Prolog a buscar otra solución. Cuando ya no hay más
+habitaciones, la primera cláusula falla y se usa la segunda, que no
+hace nada y permite continuar con el programa. Así se imprimen todas
+las habitaciones disponibles sin escribir un ciclo.
+
+6.6. La aritmética
+
+Para comparar números se usan >, <, >=, =< y =:=. Para calcular un
+valor nuevo se usa is:
+
+  Restantes is Noches - 1,
+  Total is Precio + Subtotal.
+
+is evalúa la operación aritmética de la derecha y guarda el resultado
+en la variable de la izquierda.
+
+6.7. Las reglas se pueden usar dentro de otras reglas
+
+reserva_valida usa puede_alojar y costo_estadia. Esa es una de las
+ventajas de Prolog: las reglas se construyen unas sobre otras, como
+las definiciones de las matemáticas.
+
+6.8. Qué hace el programa al ejecutarse
+
+La directiva :- initialization(main). le dice a GNU Prolog que ejecute
+el predicado main al cargar el archivo. main imprime tres bloques de
+pruebas: las habitaciones disponibles, una reserva aceptada y tres
+reservas rechazadas. Al final llama a halt para que el programa
+termine.
+
+Si se quiere usar SWI-Prolog para escribir consultas con ?-, hay que
+comentar esa línea. En el archivo está el comentario que lo indica.
+
+
+7. RELACIÓN CON MATEMÁTICAS DISCRETAS I
+------------------------------------------------------------
+
+7.1. Los hechos definen el dominio de un predicado
+
+El predicado habitacion tiene como dominio el producto cartesiano de
+los números de habitación, los tipos, las capacidades y los precios.
+Cada hecho es una tupla de ese dominio. El conjunto de hechos es la
+base de conocimientos del sistema experto.
+
+7.2. disponible: existencia y negación lógica
+
+La regla se puede escribir como una proposición:
+
+  disponible(Num) = existe(Num) Y NO no_disponible(Num)
+
+La primera parte verifica que la habitación esté en la base. La
+segunda usa la negación lógica \+. Es un ejemplo de conjunción con
+negación.
+
+7.3. puede_alojar: conjunción y desigualdades
+
+  puede_alojar(Num, Personas) =
+      disponible(Num)
+      Y Personas > 0
+      Y Personas <= Capacidad
+
+Las dos desigualdades limitan el dominio de Personas. Si Personas es
+cero o negativo, la reserva no tiene sentido. Si supera la capacidad,
+tampoco.
+
+7.4. costo_estadia: recursividad, inducción y sumatoria
+
+El precio por noche es constante para cada habitación. El costo de n
+noches es la sumatoria:
+
+  Total(n) = SUM(i=1 hasta n) Precio = Precio * n
+
+La regla no usa la fórmula cerrada, sino la definición recursiva:
+
+  C(0) = 0
+  C(n) = Precio + C(n - 1)    para n > 0
+
+Esa definición es la misma estructura de una demostración por
+inducción:
+
+  - Caso base: para n = 0, el costo es 0.
+  - Hipótesis de inducción: supongamos que C(n-1) = (n-1) * Precio.
+  - Paso inductivo:
+      C(n) = Precio + C(n-1)
+           = Precio + (n-1) * Precio
+           = n * Precio.
+
+Ejemplo numérico con la habitación 1, que cuesta 80000 por noche:
+
+  C(0) = 0
+  C(1) = 80000 + C(0) = 80000
+  C(2) = 80000 + C(1) = 160000
+  C(3) = 80000 + C(2) = 240000
+
+La consulta costo_estadia(1, 3, T) devuelve T = 240000, que coincide
+con la sumatoria 80000 + 80000 + 80000.
+
+7.5. findall y conjuntos
+
+findall/3 construye una lista con todos los valores que cumplen un
+objetivo. Una lista de Prolog se puede usar para representar un
+conjunto cuando no hay elementos repetidos, como ocurre aquí porque
+cada habitación tiene un número distinto.
+
+  habitaciones_disponibles(L)
+      L = [1, 3, 4, 6]
+
+  habitaciones_para(2, L)
+      L = [1, 3, 4]
+
+El segundo conjunto es un subconjunto del primero: toma solamente las
+habitaciones disponibles que además pueden alojar a 2 personas. La
+habitación 6 no aparece porque su capacidad es 1.
+
+7.6. reserva_valida como proposición compuesta
+
+Sean:
+
+  A = puede_alojar(Num, Personas)
+  B = Noches > 0
+  C = Total =< Presupuesto
+
+La reserva es válida cuando A, B y C son verdaderas al mismo tiempo:
+
+  reserva_valida = A Y B Y C
+
+Tabla de verdad:
+
+  A   B   C   |  reserva_valida
+  ------------+----------------
+  V   V   V   |       V
+  V   V   F   |       F
+  V   F   V   |       F
+  V   F   F   |       F
+  F   V   V   |       F
+  F   V   F   |       F
+  F   F   V   |       F
+  F   F   F   |       F
+
+Solamente la primera fila es verdadera. Eso explica por qué la regla
+usa tres condiciones unidas por comas: si una falla, la reserva se
+rechaza.
+
+La regla razon_rechazo complementa la tabla: en vez de decir
+solamente que la reserva no es válida, identifica cuál de las
+condiciones falló. El orden de las cláusulas importa porque se
+reporta la primera causa que se encuentra.
+
+
+8. PUBLICACIÓN EN GITHUB PAGES Y PRUEBA LOCAL
+------------------------------------------------------------
+
+8.1. Publicación
+
+  1. Subir el proyecto al repositorio de GitHub.
+  2. Entrar a Settings, luego a Pages.
+  3. En "Build and deployment" elegir "Deploy from a branch".
+  4. Seleccionar la rama main y la carpeta /(root).
+  5. Guardar y esperar a que GitHub publique el sitio.
+
+La dirección queda así:
+
+  https://usuario.github.io/nombre-repo/
+
+Todas las rutas del HTML, el CSS y el JavaScript son relativas. No
+empiezan con "/", para que funcionen dentro de la subcarpeta del
+repositorio.
+
+8.2. Prueba local
+
+Abrir index.html con doble clic no sirve, porque el navegador bloquea
+fetch cuando la página se carga desde file://. Hay que usar un
+servidor local. Con Python:
+
+  python -m http.server 8000
+
+y abrir:
+
+  http://localhost:8000
+
+También se puede usar cualquier otro servidor estático. La página
+necesita que prolog/hotel.pl se pueda descargar por HTTP.
+
+8.3. Cómo se conecta la página con el programa
+
+js/app.js hace fetch de prolog/hotel.pl. Luego corta el texto en la
+línea:
+
+  % ===== PRUEBAS (solo GNU Prolog) =====
+
+De la parte anterior quita la directiva initialization(main). y
+consulta el resto con Tau Prolog. Así la página usa los mismos hechos
+y reglas que el programa de consola, sin mantener una segunda copia.
+
+
+9. GUION ORAL DE 2 A 3 MINUTOS
+------------------------------------------------------------
+
+Buenos días. Voy a presentar un sistema experto de reservas de hotel
+hecho en Prolog para Matemáticas Discretas I.
+
+El problema es sencillo: un hotel tiene varias habitaciones, algunas
+ocupadas o en mantenimiento, y necesita decidir si puede aceptar una
+reserva. Para eso hay que revisar tres cosas: que la habitación esté
+disponible, que tenga capacidad para las personas y que el costo de
+las noches no supere el presupuesto.
+
+El programa empieza con hechos. Cada hecho habitacion guarda el
+número, el tipo, la capacidad y el precio por noche. También hay
+hechos no_disponible para las habitaciones que no se pueden usar. Eso
+es la base de conocimientos.
+
+Después vienen las reglas. La regla disponible comprueba que la
+habitación exista y que no esté en no_disponible. La regla
+puede_alojar agrega la condición de que las personas sean más de cero
+y no superen la capacidad. La regla costo_estadia es recursiva:
+calcula el costo de cero noches como cero y, para más noches, suma el
+precio de una noche al costo de las noches restantes. Eso representa
+la sumatoria del precio.
+
+Con esas reglas, reserva_valida revisa las tres condiciones y
+devuelve el total. Si la reserva no se puede hacer, razon_rechazo dice
+cuál fue el problema: que la habitación no existe, que no está
+disponible, que no cabe la cantidad de personas o que el presupuesto
+no alcanza.
+
+El programa principal muestra tres pruebas. Primero lista las
+habitaciones disponibles usando backtracking: imprime una, fuerza a
+Prolog a buscar la siguiente con fail y así recorre todas. Después
+muestra una reserva aceptada y tres rechazos, uno por cada causa.
+
+También usé findall para armar el conjunto de habitaciones
+disponibles, que es [1, 3, 4, 6], y el subconjunto de las que pueden
+alojar a dos personas, que es [1, 3, 4]. Eso conecta el programa con
+las operaciones de conjuntos del curso.
+
+La página web es estática. Como GitHub Pages no ejecuta Prolog en el
+servidor, la página descarga el mismo hotel.pl y lo ejecuta en el
+navegador con Tau Prolog. Así se ve la tabla de habitaciones y se
+puede probar una reserva desde el formulario.
+
+Para terminar, lo que más se relaciona con el curso es esto: los
+hechos son el dominio del predicado, disponible usa negación,
+puede_alojar usa conjunción, costo_estadia usa recursividad e
+inducción, findall representa conjuntos y reserva_valida es una
+proposición compuesta. Gracias.
+
+
+10. PREGUNTAS FRECUENTES
+------------------------------------------------------------
+
+10.1. ¿Por qué se hizo en Prolog y no en Python?
+
+Porque el curso trabaja el paradigma declarativo. En Prolog se
+escriben hechos y reglas, y el motor deduce las respuestas con
+backtracking. En Python habría que escribir ciclos y condiciones a
+mano, y el programa dejaría de mostrar la relación con la lógica de
+predicados.
+
+10.2. ¿Por qué no hay grafos?
+
+Porque los grafos, nodos, rutas y relaciones todavía no se han visto
+en el curso y el enunciado los prohíbe. El programa usa solamente
+hechos, reglas, conjunción, negación, recursividad y conjuntos.
+
+10.3. ¿Qué pasa con la negación?
+
+Prolog usa la suposición de mundo cerrado. Si un hecho no está en la
+base de conocimientos, se considera falso. Por eso \+ no_disponible(1)
+se cumple cuando no existe el hecho no_disponible(1). La negación no
+demuestra que algo sea falso: solamente comprueba que no se puede
+probar que sea verdadero. Además, la consulta debe tener las variables
+suficientemente instanciadas para que la negación funcione bien.
+
+10.4. ¿Cómo se relaciona la recursividad con la inducción?
+
+La regla recursiva tiene un caso base y un paso que reduce el problema.
+El caso base es costo_estadia(Num, 0, 0). El paso calcula el costo de
+Noches usando el costo de Noches - 1. Es la misma estructura de una
+demostración por inducción: se prueba el caso base y, suponiendo que
+el caso anterior es cierto, se prueba el caso siguiente.
+
+
+11. LIMITACIONES Y PRUEBAS REALIZADAS
+------------------------------------------------------------
+
+Pruebas realizadas de verdad:
+
+  - Se compiló el archivo con GNU Prolog 1.5.0 usando gplc y se
+    ejecutó el binario resultante. Terminó con código 0 y mostró la
+    salida de la sección 5.1.
+  - Se cargó el archivo con gprolog --consult-file y se obtuvo la
+    misma salida.
+  - Se cargó con SWI-Prolog 11.0.1 y se ejecutaron diez consultas
+    interactivas, entre ellas disponible(3), puede_alojar(2,5),
+    costo_estadia(1,3,T) y reserva_valida(1,2,3,300000,T).
+  - Se ejecutó la misma parte de hechos y reglas con Tau Prolog 0.3.4
+    en Node.js. Los resultados coincidieron con los de SWI-Prolog.
+  - Se abrió la página con un servidor local, se revisó la tabla de
+    habitaciones y se probaron cuatro reservas desde el formulario:
+    una válida y tres rechazadas. La consola del navegador no mostró
+    errores.
+
+Pruebas que no se hicieron:
+
+  - No se probó el archivo en un compilador en línea específico,
+    porque no se tenía acceso a uno. Sí se probó con GNU Prolog 1.5.0
+    instalado localmente, que es la misma implementación.
+  - No se publicó el sitio en GitHub Pages. Solamente se probó en
+    local con un servidor HTTP.
+  - No se probó en un celular físico. El CSS tiene una regla para
+    pantallas de menos de 600 píxeles, pero no se verificó en un
+    dispositivo real.
+
+Limitaciones del programa:
+
+  - No maneja fechas ni calendarios. La disponibilidad es un estado
+    fijo de cada habitación.
+  - No maneja usuarios ni contraseñas.
+  - No guarda reservas en una base de datos. Cada consulta es
+    independiente y no modifica los hechos.
+  - Una reserva es para una sola habitación. No se pueden reservar
+    varias habitaciones en una misma consulta.
+  - Los precios y las capacidades son datos fijos del programa.
+  - Los textos que imprime el programa van sin tildes para evitar
+    problemas de codificación en compiladores en línea.
+  - No se encontró el archivo enunciado.pdf en la carpeta del
+    proyecto. Los requisitos se tomaron del resumen del enunciado
+    entregado en el mensaje. Si el PDF tiene alguna exigencia
+    adicional, hay que revisarla antes de entregar.
+
+Nota sobre Windows:
+
+  gplc necesita un ensamblador y un enlazador de MinGW. En este
+  equipo se instaló MinGW-w64 y se agregó su carpeta bin al PATH.
+  En Linux o macOS el comando normal es:
+
+    gplc prolog/hotel.pl -o hotel && ./hotel
+
+  El programa no depende de MinGW: esa herramienta solo la usa gplc
+  para generar el ejecutable nativo. Al cargar el archivo con
+  gprolog, swipl o Tau Prolog no se necesita MinGW.
+
+Fin del informe.
