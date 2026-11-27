@@ -19,6 +19,7 @@ consultas interactivas hay que comentar la línea ":- initialization(main).".
 
 Probar la página en local (no abrir index.html con doble clic):
   python -m http.server 8000
+  o con Node.js:  npx http-server -p 8000
   Abrir http://localhost:8000
 
 Publicar en GitHub Pages:
