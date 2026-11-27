@@ -1,0 +1,10 @@
+# Archivos generados al compilar
+*.exe
+*.o
+*.wam
+hotel
+hotel_test
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db
