@@ -25,7 +25,7 @@ th, td {
 }
 
 th { background: #f2f2f2; }
-.no-disponible { color: #8a1c1c; }
+.no-disponible { font-weight: bold; }
 
 form label {
   display: block;
